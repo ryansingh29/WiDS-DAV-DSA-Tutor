@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, field, asdict
 
 # Sections that are just link lists / noise and should not become chunks
-NOISE_HEADINGS = ("practice problems", "problems", "other sources", "references", "related articles")
+NOISE_HEADINGS = ("practice problems", "problems", "other sources", "references", "related articles","practise problems")
 
 
 @dataclass
@@ -71,6 +71,14 @@ def chunk_fixed_size(text: str, size: int = 1000, overlap: int = 100) -> list[st
     # TODO (Task 1, Level 1)
     # Hint: step = size - overlap. Loop `start` over range(0, len(text), step) and take
     #       text[start:start + size]. Stop once a piece reaches the end of the text.
+    chunks = []
+    step = size -overlap
+    for start in range(0,len(text),step):
+        chunks.append(text[start:start+size])
+        if(start+size>=len(text)):break
+
+    return chunks
+
     raise NotImplementedError("Task 1 Level 1: chunk_fixed_size")
 
 
@@ -104,6 +112,51 @@ def split_into_sections(markdown: str) -> list[tuple[str, str]]:
     #             (append a marker like ("__noise__", []) for noise so its lines go nowhere useful)
     #       - otherwise append the line to the LAST section's list of lines
     #   finally join each section's lines with "\n", strip, and keep non-noise, non-empty ones.
+
+    sections = [("__noise__",[]),("Introduction",[])]
+    current_h2 = "";in_code = False
+    is_noise = False
+    for line in markdown.splitlines():
+        if((line.strip()).startswith("```")):
+            in_code = not in_code
+        if(in_code == False):
+            if ((line.strip()).startswith("# ")):continue
+
+        if(in_code == False):
+            if((line.strip()).startswith("## ") or  (line.strip()).startswith("### ")):
+                if (line.strip()).startswith("## "):
+                    path = (line.strip())[3:]
+                    current_h2 = path
+                    is_noise = is_noise_heading((line.strip())[3:])
+
+                else:
+                    path = current_h2 + " > " + (line.strip())[4:]
+                    is_noise = is_noise_heading((line.strip())[4:]) or is_noise
+
+                if(is_noise == False):
+                    sections.append((path,[]))
+                continue
+
+        if(is_noise_heading(current_h2)==True or is_noise == True):sections[0][1].append(line)
+        else:
+            sections[-1][1].append(line)
+
+    chunks = []
+    for section in sections:
+        if(section[0]=="__noise__"):
+            continue
+        content = "\n".join(section[1]).strip()
+
+        if content:
+            chunks.append((section[0], content))
+
+    return chunks
+        
+
+
+
+
+
     raise NotImplementedError("Task 1 Level 2: split_into_sections")
 
 
